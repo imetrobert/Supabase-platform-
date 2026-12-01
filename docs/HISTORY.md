@@ -1,0 +1,15 @@
+# History and decisions (for free Claude)
+
+Read this only to learn WHY something is the way it is, or before reversing a decision. The current rules and recipes are in `CLAUDE.md` and `docs/common-edits.md`; always open the real file before editing. Condensed on 2026-12-01 from Robert's working notes. This repo is public, so no personal, financial or account details are kept here. When a significant change is made, add one dated line at the end.
+
+## What this is
+access.imetrobert.com (repo Supabase-platform-): the page that controls who can enter which app on the shared Supabase project. The page is docs/index.html; README.md explains the access model.
+
+## Decisions and why
+- FOUR copies of the app catalog must match when an app is added, renamed or moved: docs/index.html, docs/invite.html, migration/invite_user.sql and migration/resend_invite.sql. Editing a .sql file does not change the live function: the whole function must be re-run in Supabase (give Robert a prompt for the Supabase AI assistant). Update tests/admin.test.mjs APPS_WITH_URLS too.
+- App ids: claims-tracker, invoicing, etf, job, fb-marketplace, toolkit, blog-review, retire-qc, retire-on, retire-personal. Correct addresses: ETF is invest.imetrobert.com; invoicing is invoices.aiwithrobert.com.
+- The personal planner (retire-personal) is only ever granted to the platform admin: the page offers it only on the admin's row and a database trigger (private_app_owner, guard_private_app) refuses anyone else.
+- Quebec planner invites can carry a French link (retraiteqc.aiwithrobert.com) chosen per grant.
+- Resend invitation (public.resend_app_invite) queues the send with pg_net because the authenticated role has an 8 s timeout; resend_invite_status reports Supabase's answer. Supabase's own auth email limit (429 over_email_send_rate_limit) can refuse resends: retry one person at a time, an hour apart; custom SMTP (Brevo) would lift it.
+- After any policy, view, grant or function change run migration/audit.sql: all five checks must return no rows. Nine definer functions are public on purpose (join_waitlist, submit_inquiry, track_hit, public_caps, public_testimonials, site_capacity, invoice_by_token, increment_invoice_view, increment_invoice_pdf_download).
+- The invite email template lives in the Supabase dashboard; email/invite.html is a reviewable copy. Revoking = set every app to None; deleting an account is not undoable.

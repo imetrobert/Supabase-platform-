@@ -41,3 +41,5 @@ only the section you need. Recipes for the usual edits: `COMMON-EDITS.md`.
 - Never edit `docs/index.html` wholesale; change the one block.
 
 If something breaks (red check, failed run, no access): `docs/if-something-breaks.md` (open it first).
+
+Decisions and history (why things are the way they are; read only when asked why or before reversing a decision): `docs/HISTORY.md`.

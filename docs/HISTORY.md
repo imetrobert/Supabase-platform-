@@ -18,3 +18,4 @@ access.imetrobert.com (repo Supabase-platform-): the page that controls who can 
 - Fixed: a tab left open past the one-hour token (common on a phone) failed every change with "JWT expired"; every database call now renews the session first, and if renewal fails nothing is written and the page asks to sign in again (ensureFresh, rest).
 - Fixed: a non-JSON error page from Supabase no longer shows a parse error; a second tap while saving waits for the first save.
 - New workflow "Page tests" (.github/workflows/test.yml) runs tests/admin.test.mjs (25 checks, stubbed Supabase) on every change to docs/ or tests/ and weekly. No policy, grant or function changed.
+- 2026-12-02 (later): "Lock out (set every app to None)" link on each card of someone who holds any access (not your own; administrators included): asks first, removes all their app_access rows in one delete, ends their sessions. Account and data kept; reversible. Test added (26 checks).

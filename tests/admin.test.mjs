@@ -98,6 +98,8 @@ async function newPage({ isAdmin = true, inviteError = null } = {}) {
     }
     if (req.method() === 'DELETE') {
       writes.push({ method: 'DELETE', url: req.url() });
+      const u = new URL(req.url()), uid = (u.searchParams.get('user_id') || '').replace(/^eq\./, ''), app = u.searchParams.get('app');
+      grants = grants.filter((g) => !(g.user_id === uid && (!app || g.app === app.replace(/^eq\./, ''))));
       return route.fulfill({ status: 204, body: '' });
     }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(grants) });
@@ -512,6 +514,35 @@ const login = async (page, password = 'right') => {
     problems.push(`deleted the wrong account: ${JSON.stringify(sent.body)}`);
   }
   console.log('  ✓ deleting names the account, asks first, and sends its id');
+  await page.close();
+}
+
+/* Lock out — every grant for one person goes in one tap, after asking; never for yourself. */
+{
+  const { page, writes } = await newPage();
+  await login(page);
+  await page.waitForSelector('#admin-view:not(.hidden)', { timeout: 5000 });
+  const mine = await openCard(page.locator('.user').filter({ hasText: 'robert@imetrobert.com' }).first());
+  if (await mine.locator('button', { hasText: 'Lock out' }).count()) problems.push('lock out offered on your own card');
+  const none = await openCard(page.locator('.user').filter({ hasText: 'sheldonrozansky@gmail.com' }).first());
+  if (await none.locator('button', { hasText: 'Lock out' }).count()) problems.push('lock out offered to someone with no access');
+  const card = await openCard(page.locator('.user').filter({ hasText: 'oboulian@gmail.com' }).first());
+  page.once('dialog', (d) => d.dismiss());
+  await card.locator('button', { hasText: 'Lock out' }).click();
+  await page.waitForTimeout(400);
+  if (writes.length) problems.push('cancelling lock out still wrote something');
+  page.once('dialog', (d) => d.accept());
+  await card.locator('button', { hasText: 'Lock out' }).click();
+  await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes('locked out'), { timeout: 5000 });
+  const del = writes.find((w) => w.method === 'DELETE');
+  if (!del) problems.push('lock out sent no delete');
+  else {
+    if (!del.url.includes('user_id=eq.u-obou')) problems.push('lock out did not scope to that person');
+    if (del.url.includes('app=')) problems.push('lock out removed only one app');
+  }
+  if (!writes.some((w) => w.method === 'SIGN_OUT' && w.body.target_user_id === 'u-obou')) problems.push('lock out did not end their sessions');
+  if (!(await page.locator('.user').filter({ hasText: 'oboulian@gmail.com' }).locator('text=no access').count())) problems.push('card does not show no access after lock out');
+  console.log('  ✓ lock out removes every grant for one person, asks first, signs them out, never on your own card');
   await page.close();
 }
 

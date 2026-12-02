@@ -10,7 +10,7 @@ only the section you need. Recipes for the usual edits: `COMMON-EDITS.md`.
 - Never commit secrets. The page holds only the publishable key (`sb_publishable_...`),
   which is public by design. The secret key lives only in the Supabase vault.
 - Revoking access takes effect on the next query; deleting an account is NOT undoable. Prefer
-  "set every app to None" to lock someone out.
+  "Lock out" on their card (every app to None, one tap) to lock someone out.
 - After touching any policy, view, grant or function, run `migration/audit.sql` in the Supabase
   SQL editor: all five checks must return no rows.
 - New table in any app: explicit Data API grants in the same migration, and a policy that uses

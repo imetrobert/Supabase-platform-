@@ -1,0 +1,556 @@
+[docs/index.html lines 1-555; generated piece, edit docs/index.html itself]
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Access Rights</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --ink: #16181d;
+    --muted: #6b7280;
+    --line: #e3e6ea;
+    --accent: #2563eb;
+    --accent-ink: #ffffff;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --danger: #b91c1c;
+    --ok: #047857;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --card: #171a20;
+      --ink: #e8eaed;
+      --muted: #9aa1ab;
+      --line: #2a2f38;
+      --accent: #3b82f6;
+      --accent-ink: #0f1115;
+      --warn: #fbbf24;
+      --warn-bg: #3a2f10;
+      --danger: #f87171;
+      --ok: #34d399;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 14px 48px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+  h1 { font-size: 20px; margin: 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px; margin-top: 12px;
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input {
+    width: 100%; padding: 11px 12px; font-size: 16px;
+    border: 1px solid var(--line); border-radius: 9px;
+    background: var(--bg); color: var(--ink);
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: 9px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 9px 13px;
+  }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+  button.link { border: none; background: none; color: var(--accent); padding: 4px 0; }
+  button:disabled { opacity: .55; cursor: default; }
+
+  .user { border-top: 1px solid var(--line); }
+  .user:first-of-type { border-top: none; }
+  /* Collapsed, a person is one line: who they are, how much they hold, when
+     they were last here. That is the whole answer to "who can reach what",
+     and it is the question this page is opened to ask. The seven rows of
+     controls are for the rarer moment of changing something. */
+  .user > summary {
+    display: grid; grid-template-columns: 1fr auto auto;
+    align-items: baseline; gap: 4px 10px;
+    padding: 14px 0; cursor: pointer; list-style: none;
+  }
+  .user > summary::-webkit-details-marker { display: none; }
+  .user > summary::after {
+    content: "›"; font-size: 19px; line-height: .8; color: var(--muted);
+    justify-self: end; transform: rotate(90deg); transform-origin: center;
+  }
+  .user[open] > summary::after { transform: rotate(270deg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .user > summary::after { transition: transform .15s ease; }
+  }
+  .user > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .summary-meta { text-align: right; white-space: nowrap; }
+  /* Phone: the status line goes under the email instead of squeezing it into a narrow column. */
+  @media (max-width: 640px) {
+    .user > summary { grid-template-columns: 1fr auto; }
+    .user > summary > :first-child { grid-column: 1; grid-row: 1; }
+    .user > summary::after { grid-column: 2; grid-row: 1; }
+    .user > summary > .summary-meta { grid-column: 1 / -1; grid-row: 2; text-align: left; white-space: normal; }
+  }
+  .user > :last-child { padding-bottom: 14px; }
+  .email { font-weight: 600; word-break: break-all; }
+  .badge {
+    display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 20px;
+    background: var(--warn-bg); color: var(--warn); font-weight: 600; white-space: nowrap;
+  }
+  .apps { margin-top: 10px; display: grid; gap: 7px; }
+  .app-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .app-name { font-size: 14px; }
+  .app-name small { display: block; color: var(--muted); font-size: 11.5px; }
+  /* Same size and position as the note it replaced, so a row is no taller and
+     the grid stays as scannable as it was. */
+  .app-name .app-url {
+    display: inline-block; font-size: 11.5px; color: var(--accent);
+    text-decoration: none; word-break: break-all;
+  }
+  .app-name .app-url:hover, .app-name .app-url:focus-visible { text-decoration: underline; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: none; }
+  .seg button {
+    border: none; border-radius: 0; padding: 7px 10px; font-size: 12.5px;
+    background: transparent; color: var(--muted); border-left: 1px solid var(--line);
+  }
+  .seg button:first-child { border-left: none; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .seg.platform button[aria-pressed="true"] { background: var(--warn); color: #1b1400; }
+  /* "no access" is the resting state, not an achievement. Painting it like a
+     granted role makes an empty row as loud as a full one, and the page stops
+     being scannable — which is most of what it is for. */
+  .seg button.off[aria-pressed="true"] {
+    background: var(--line); color: var(--muted); font-weight: 600;
+  }
+
+  /* Bottom of the card, small, and the only red thing on the page — findable
+     when wanted, never in the way of the grid. */
+  .user-actions { margin-top: 12px; }
+  button.link.danger { color: var(--danger); font-size: 13px; }
+
+  .invite-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  #invite-form .apps { margin-top: 14px; }
+
+  .note { font-size: 13px; padding: 10px 12px; border-radius: 9px; margin-top: 12px; }
+  .note.err { background: var(--warn-bg); color: var(--danger); }
+  .note.ok { color: var(--ok); }
+  .hidden { display: none !important; }
+  footer { margin-top: 22px; font-size: 12.5px; color: var(--muted); }
+  code { font-size: 12px; background: var(--bg); padding: 1px 5px; border-radius: 5px; }
+</style>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Access">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Access Rights</h1>
+    <span class="muted" id="whoami"></span>
+  </header>
+  <p class="muted" id="subtitle">Who may use which app on the shared Supabase project.</p>
+
+  <!-- Sign in -->
+  <section id="signin-view" class="card hidden">
+    <form id="signin-form">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <div style="margin-top:14px"><button class="primary" type="submit">Sign in</button></div>
+    </form>
+    <div id="signin-error" class="note err hidden"></div>
+  </section>
+
+  <!-- Grants -->
+  <section id="admin-view" class="hidden">
+    <div id="status" class="note hidden"></div>
+
+    <!-- Invite. Collapsed, because the grid below is what this page is for and
+         inviting someone is the rarer thing. -->
+    <section class="card" id="invite-card">
+      <div class="invite-head">
+        <strong>Invite someone new</strong>
+        <button class="link" id="invite-toggle" aria-expanded="false">Invite</button>
+      </div>
+      <form id="invite-form" class="hidden">
+        <label for="invite-email">Their email</label>
+        <input id="invite-email" type="email" autocomplete="off" required>
+        <div class="apps" id="invite-apps"></div>
+        <p class="muted" style="margin:12px 0 0">
+          They get an email inviting them to choose a password, and can then sign in
+          to exactly these apps and nothing else. Admin of this page is granted below,
+          once the account exists.
+        </p>
+        <div style="margin-top:14px"><button class="primary" id="invite-send" type="submit">Send invitation</button></div>
+      </form>
+    </section>
+
+    <div class="card" id="users"></div>
+    <footer>
+      <p>Changes take effect the next time that person loads the app — no deploy needed.</p>
+      <p>Inviting and deleting go through <code>invite_app_user</code> and
+         <code>delete_app_user</code>, which hold the secret key in the database where the
+         browser cannot reach it. This page still carries only the publishable key.</p>
+      <p>Deleting is permanent and is refused for administrators and for yourself. To lock
+         someone out while keeping their data, set every app to None — that is reversible.</p>
+      <p><button class="link" id="signout">Sign out</button></p>
+    </footer>
+  </section>
+
+  <div id="boot" class="muted">Loading…</div>
+</div>
+
+<script>
+/* ─────────────────────────────────────────────────────────────────────────
+ * Access Rights — grants for every app on the shared Supabase project.
+ *
+ * Static page, publishable key only. Everything it can do is decided by row
+ * level security: the app_access policies allow writes only to a platform
+ * admin, so this page has no power the database has not already granted the
+ * person signed into it. The is_platform_admin() check below is for showing a
+ * clear message, not for enforcement.
+ * ──────────────────────────────────────────────────────────────────────── */
+
+const SUPABASE_URL = 'https://ipnajvgwtjrlecbqfwrh.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_oPa7fZdSTeXKuCwpOF338Q_PcXS57go';
+
+/* The apps, in display order. Adding one here only changes this page — the
+ * grant itself is just a row, and the app's own policies decide what it means.
+ * Any app found in the data but missing here is appended automatically, so a
+ * forgotten entry can never hide an existing grant. */
+/* Apps only ONE named account may ever hold. They are never offered for anyone else on this page
+ * (grid or invite form); the database refuses the grant too (migration/private_apps.sql). */
+const PRIVATE_APPS = ['retire-personal'];
+
+const APPS = [
+  { id: 'claims-tracker',  name: 'Claims Tracker',   url: 'https://tax.imetrobert.com' },
+  { id: 'invoicing',       name: 'Invoicing',        url: 'https://invoices.aiwithrobert.com' },
+  { id: 'etf',             name: 'ETF Tracker',      url: 'https://invest.imetrobert.com' },
+  { id: 'job',             name: 'Job Search',       url: 'https://jobs.imetrobert.com' },
+  { id: 'fb-marketplace',  name: 'Marketplace Ads',  url: 'https://fbmarket.imetrobert.com' },
+  { id: 'toolkit',         name: 'AI with Robert Toolkit', url: 'https://toolkit.aiwithrobert.com' },
+  { id: 'blog-review',     name: 'Blog Review',      url: 'https://www.imetrobert.com/blog/staging/preview.html' },
+  { id: 'retire-qc',       name: 'Quebec Retirement Planner',  url: 'https://retireqc.aiwithrobert.com' },
+  { id: 'retire-on',       name: 'Ontario Retirement Planner', url: 'https://retireon.aiwithrobert.com' },
+  { id: 'retire-personal', name: 'Personal Retirement Planner', url: 'https://retire.imetrobert.com' },
+];
+
+/* 'platform' is not an app. A row for it with role app_admin is what lets
+ * someone use this page at all, so it is shown apart and offers only on/off —
+ * "member of the access system" would mean nothing. */
+const PLATFORM = 'platform';
+
+const SESSION_KEY = 'access-rights.session';
+const REFRESH_MARGIN = 60;
+
+const $ = (id) => document.getElementById(id);
+let session = null;
+let users = [];
+let grants = [];
+
+/* Which cards are open, by user id. Held here rather than in the DOM
+ * because render() rebuilds the grid from scratch after every change. */
+const expanded = new Set();
+
+/* ── Supabase REST ───────────────────────────────────────────────────── */
+
+const authUrl = (p) => `${SUPABASE_URL}/auth/v1${p}`;
+const restUrl = (p) => `${SUPABASE_URL}/rest/v1${p}`;
+
+function headers(extra = {}) {
+  return {
+    'Content-Type': 'application/json',
+    apikey: SUPABASE_ANON_KEY,
+    ...(session ? { Authorization: `Bearer ${session.accessToken}` } : {}),
+    ...extra,
+  };
+}
+
+async function call(url, options = {}) {
+  const response = await fetch(url, options);
+  const text = await response.text();
+  const body = text ? JSON.parse(text) : null;
+  if (!response.ok) {
+    throw new Error(body?.message || body?.msg || body?.error_description || `Request failed (${response.status})`);
+  }
+  return body;
+}
+
+const rpc = (fn, args = {}) =>
+  call(restUrl(`/rpc/${fn}`), { method: 'POST', headers: headers(), body: JSON.stringify(args) });
+
+/* ── Session ─────────────────────────────────────────────────────────── */
+
+function saveSession(next) {
+  session = next;
+  if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+  else localStorage.removeItem(SESSION_KEY);
+}
+
+function toSession(data) {
+  return {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    expiresAt: data.expires_at ?? Math.floor(Date.now() / 1000) + (data.expires_in ?? 3600),
+    user: data.user ?? null,
+  };
+}
+
+async function signIn(email, password) {
+  const data = await call(authUrl('/token?grant_type=password'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+    body: JSON.stringify({ email: email.trim(), password }),
+  });
+  saveSession(toSession(data));
+}
+
+async function refreshSession() {
+  if (!session?.refreshToken) return false;
+  try {
+    const data = await call(authUrl('/token?grant_type=refresh_token'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ refresh_token: session.refreshToken }),
+    });
+    saveSession(toSession(data));
+    return true;
+  } catch {
+    saveSession(null);
+    return false;
+  }
+}
+
+async function signOut() {
+  if (session?.accessToken) {
+    await call(authUrl('/logout'), { method: 'POST', headers: headers(), body: '{}' }).catch(() => {});
+  }
+  saveSession(null);
+  location.reload();
+}
+
+/* ── Data ────────────────────────────────────────────────────────────── */
+
+async function loadEverything() {
+  // Both are gated by is_platform_admin() in the database: the function returns
+  // an empty set to anyone else, and the app_access policy hides other people's
+  // rows. Nothing here depends on this page being honest.
+  [users, grants] = await Promise.all([
+    rpc('list_app_users'),
+    call(restUrl('/app_access?select=user_id,app,role,granted_at,granted_by'), { headers: headers() }),
+  ]);
+}
+
+const grantFor = (userId, app) => grants.find((g) => g.user_id === userId && g.app === app) || null;
+
+async function setRole(userId, app, role) {
+  if (role === null) {
+    await call(restUrl(`/app_access?user_id=eq.${userId}&app=eq.${encodeURIComponent(app)}`), {
+      method: 'DELETE',
+      headers: headers(),
+    });
+  } else {
+    await call(restUrl('/app_access'), {
+      method: 'POST',
+      headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify({
+        user_id: userId,
+        app,
+        role,
+        granted_by: session.user?.id ?? null,
+      }),
+    });
+  }
+  await loadEverything();
+  render();
+}
+
+/* ── Rendering ───────────────────────────────────────────────────────── */
+
+function appList() {
+  const known = new Set(APPS.map((a) => a.id));
+  const extra = [...new Set(grants.map((g) => g.app))]
+    .filter((id) => id !== PLATFORM && !known.has(id))
+    .map((id) => ({ id, name: id, note: 'not listed in this page' }));
+  return [...APPS, ...extra];
+}
+
+const ROLE_CHOICES = [[null, 'None'], ['member', 'Member'], ['app_admin', 'Admin']];
+
+function segment(current, choices, onSelect, isPlatform) {
+  const seg = document.createElement('div');
+  seg.className = 'seg' + (isPlatform ? ' platform' : '');
+  for (const [value, label] of choices) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    const selected = current === value;
+    button.setAttribute('aria-pressed', String(selected));
+    if (value === null) button.classList.add('off');
+    // Re-tapping the current setting is a no-op rather than a needless write.
+    if (!selected) button.addEventListener('click', () => onSelect(value, label));
+    seg.appendChild(button);
+  }
+  return seg;
+}
+
+/* The same row — a name, a note, and a three-way choice — in the grid and in
+ * the invite form. They differ only in what choosing does: one writes to the
+ * database immediately, the other collects a decision for later. */
+function appRow(app, current, onSelect) {
+  const row = document.createElement('div');
+  row.className = 'app-row';
+
+  const name = document.createElement('div');
+  name.className = 'app-name';
+  const label = document.createElement('span');
+  label.textContent = app.name;
+  name.appendChild(label);
+
+  if (app.url) {
+    // New tab, always. Tapping through to an app from here is checking what it
+    // is, not leaving — and losing a half-finished set of grants to a stray tap
+    // is the kind of small betrayal that makes a page feel unsafe to use.
+    const link = document.createElement('a');
+    link.className = 'app-url';
+    link.href = app.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = app.url.replace(/^https?:\/\//, '');
+    name.appendChild(link);
+  } else if (app.note) {
+    // No address: an app known only from a leftover grant. It says so instead.
+    const note = document.createElement('small');
+    note.textContent = app.note;
+    name.appendChild(note);
+  }
+
+  row.append(name, segment(current, ROLE_CHOICES, onSelect, false));
+  return row;
+}
+
+async function change(userId, app, role, label) {
+  const isSelf = userId === session.user?.id;
+
+  // Removing your own platform admin cannot be undone from this page — there
+  // would be nobody left who can write to app_access. Recovery would mean the
+  // SQL editor. Refuse rather than explain afterwards.
+  if (isSelf && app === PLATFORM && role === null) {
+    return note('Removing your own admin rights would lock you out of this page. '
+      + 'Grant a second admin first, or do it from the Supabase SQL editor.', 'err');
+  }
+  if (app === PLATFORM && role === 'app_admin' && !isSelf) {
+    const who = users.find((u) => u.id === userId)?.email || 'that account';
+    if (!confirm(`Make ${who} an admin of this page?\n\nThey will be able to grant and revoke `
+      + `access for every app, including granting themselves access to your data.`)) return;
+  }
+
+  note('Saving…', 'ok');
+  try {
+    await setRole(userId, app, role);
+    note(`Saved — ${label}.` + (await endSessions(userId, role, isSelf)), 'ok');
+  } catch (error) {
+    note(humanise(error.message), 'err');
+  }
+}
+
+/* Taking something away also ends that person's sessions, so the access token
+ * they are holding cannot be renewed. The revocation itself was already
+ * immediate — every policy reads app_access at query time — so this is not what
+ * closes the door. It is what stops them waiting out a door that was left ajar
+ * by a mis-gated table, which has happened here twice.
+ *
+ * Best effort, deliberately: the grant is already gone, and failing to sign
+ * somebody out is not a reason to make the caller think the revocation failed.
+ * Never for yourself — revoking your own access to one app should not log you
+ * out of the page you are standing in. */
+async function endSessions(userId, role, isSelf) {
+  if (role !== null || isSelf) return '';
+  try {
+    const result = await rpc('sign_out_app_user', { target_user_id: userId });
+    return result?.sessions_ended ? ' Signed out everywhere.' : '';
+  } catch {
+    return ' Their sessions could not be ended — the grant is gone either way.';
+  }
+}
+
+/* Everything the database raises is already a sentence written for whoever is
+ * reading it, so it is shown as it came. The exception is PostgREST answering
+ * for a function that does not exist: "Could not find the function
+ * public.delete_app_user(target_user_id) in the schema cache" is precise and
+ * tells the reader nothing they can act on. What has actually happened is that
+ * a migration has not been run. */
+function humanise(message) {
+  if (/could not find the function/i.test(message)) {
+    return 'That part is not installed on the database yet — run the matching file from '
+      + 'migration/ in the Supabase SQL editor, then try again.';
+  }
+  return message;
+}
+
+function note(message, kind) {
+  const el = $('status');
+  el.textContent = message;
+  el.className = `note ${kind}`;
+  el.classList.remove('hidden');
+}
+
+function render() {
+  const container = $('users');
+  container.innerHTML = '';
+
+  // Administrators first (display order only), then everyone else by email.
+  const isAdminUser = (u) => grantFor(u.id, PLATFORM)?.role === 'app_admin';
+  const ordered = [...users].sort((a, b) =>
+    (isAdminUser(b) - isAdminUser(a)) || String(a.email).localeCompare(String(b.email)));
+
+  for (const user of ordered) {
+    const platform = grantFor(user.id, PLATFORM);
+    const apps = appList();
+    const held = apps.filter((a) => grantFor(user.id, a.id));
+
+    const block = document.createElement('details');
+    block.className = 'user';
+    // Every change re-renders the whole grid, so expansion has to be state
+    // rather than DOM — otherwise setting a role slams shut the card you are
+    // working in, which is the one moment you certainly wanted it open.
+    block.open = expanded.has(user.id);
+    block.addEventListener('toggle', () => {
+      if (block.open) expanded.add(user.id);
+      else expanded.delete(user.id);
+    });
+
+    const head = document.createElement('summary');
+    head.className = 'user-head';
+    const left = document.createElement('div');
+    left.innerHTML = `<span class="email"></span>`;
+    left.querySelector('.email').textContent = user.email;
+    if (platform?.role === 'app_admin') {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = 'admin';
+      badge.style.marginLeft = '7px';
+      left.appendChild(badge);
+    }
+
+    // Both facts on the one line, because collapsed this is all there is —
+    // and "3 apps, never signed in" is a different situation from "3 apps,
+    // here yesterday" in a way that is worth seeing without opening anything.
+    const meta = document.createElement('div');
+    meta.className = 'muted summary-meta';
+    meta.textContent = [
+      held.length ? `${held.length} app${held.length > 1 ? 's' : ''}` : 'no access',
+      user.last_sign_in_at ? `last sign-in ${user.last_sign_in_at.slice(0, 10)}`
+        : (user.invited_at && !user.confirmed_at)
+          // Auth stamps a new invited_at on every resend but never touches created_at, so a gap means "resent".
+          ? ((user.created_at && Date.parse(user.invited_at) - Date.parse(user.created_at) > 5 * 60 * 1000)
+              ? `invited ${user.created_at.slice(0, 10)}, resent ${user.invited_at.slice(0, 10)}, not accepted yet`
+              : `invited ${user.invited_at.slice(0, 10)}, not accepted yet`)
+        : user.confirmed_at ? 'accepted, not signed in yet' : 'never signed in',
+    ].join(' · ');

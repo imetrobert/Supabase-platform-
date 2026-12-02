@@ -1,0 +1,299 @@
+[docs/index.html lines 556-853; generated piece, edit docs/index.html itself]
+
+    head.append(left, meta);
+
+    const list = document.createElement('div');
+    list.className = 'apps';
+
+    for (const app of apps) {
+      const grant = grantFor(user.id, app.id);
+      // A private app is offered only on your own row. On anyone else's it appears only if they somehow
+      // already hold it, so it can be revoked, and never as something to hand out.
+      if (PRIVATE_APPS.includes(app.id) && user.id !== session.user?.id && !grant) continue;
+      list.appendChild(appRow(app, grant?.role ?? null,
+        (role, label) => change(user.id, app.id, role, label)));
+      // Quebec planner: copy the English or French address to send to this person yourself.
+      if (app.id === 'retire-qc' && grant) {
+        const links = document.createElement('div');
+        links.className = 'app-row';
+        const lbl = document.createElement('div');
+        lbl.className = 'app-name';
+        lbl.textContent = 'Copy a link to send';
+        links.appendChild(lbl);
+        const seg = document.createElement('div');
+        seg.className = 'seg';
+        for (const [text, url] of [['English link', 'https://retireqc.aiwithrobert.com'], ['French link', 'https://retraiteqc.aiwithrobert.com']]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = text;
+          b.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(url); note(`Copied ${url}`, 'ok'); }
+            catch { note(`Copy this link: ${url}`, 'ok'); }
+          });
+          seg.appendChild(b);
+        }
+        links.appendChild(seg);
+        list.appendChild(links);
+      }
+    }
+
+    const platformRow = document.createElement('div');
+    platformRow.className = 'app-row';
+    platformRow.style.marginTop = '10px';
+    platformRow.style.paddingTop = '10px';
+    platformRow.style.borderTop = '1px dashed var(--line)';
+    const platformName = document.createElement('div');
+    platformName.className = 'app-name';
+    platformName.innerHTML = '<span></span><small></small>';
+    platformName.querySelector('span').textContent = 'Access Rights';
+    platformName.querySelector('small').textContent = 'can grant and revoke for everyone';
+    platformRow.append(platformName, segment(platform?.role ?? null,
+      [[null, 'No'], ['app_admin', 'Admin']],
+      (role, label) => change(user.id, PLATFORM, role, label), true));
+
+    block.append(head, list, platformRow);
+
+    // Offered only where the database would allow it — not yourself, not
+    // another administrator. A control that is always refused teaches people
+    // to click through refusals, which is the opposite of what refusals are
+    // for. delete_app_user enforces both regardless of what this page shows.
+    const pending = user.invited_at && !user.confirmed_at;
+    if (pending && user.id !== session.user?.id) {
+      const actions = document.createElement('div');
+      actions.className = 'user-actions';
+      const resend = document.createElement('button');
+      resend.className = 'link';
+      resend.type = 'button';
+      resend.textContent = 'Resend invitation';
+      resend.addEventListener('click', () => resendInvite(user.id, user.email, resend));
+      actions.appendChild(resend);
+      block.appendChild(actions);
+    }
+    if (user.id !== session.user?.id && platform?.role !== 'app_admin') {
+      const actions = document.createElement('div');
+      actions.className = 'user-actions';
+      const remove = document.createElement('button');
+      remove.className = 'link danger';
+      remove.type = 'button';
+      remove.textContent = 'Delete account';
+      remove.addEventListener('click', () => removeAccount(user.id, user.email));
+      actions.appendChild(remove);
+      block.appendChild(actions);
+    }
+
+    container.appendChild(block);
+  }
+}
+
+/* ── Resending an invitation (people who never accepted) ───────────────── */
+
+async function resendInvite(userId, email, button) {
+  // Sends a real email, so it asks once. The database refuses anyone who already accepted.
+  if (!confirm(`Resend the invitation to ${email}?\n\n`
+    + 'They get a new email with a fresh link listing the apps they hold now. '
+    + 'An older unused link may stop working.')) return;
+  button.disabled = true;
+  note(`Resending the invitation to ${email}…`, 'ok');
+  try {
+    const result = await rpc('resend_app_invite', { target_user_id: userId });
+    note(`Resend queued for ${result.email}. Checking what Supabase answers…`, 'ok');
+    // The send runs in the background, so ask for its answer for up to about 20 seconds.
+    let answer = { state: 'pending' };
+    let pollError = '';
+    for (let i = 0; i < 10 && answer.state === 'pending'; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      try { answer = await rpc('resend_invite_status', { request_id: result.request_id }); pollError = ''; }
+      catch (e) { pollError = e.message || String(e); }   // keep trying; show it if it never works
+    }
+    await loadEverything();
+    render();
+    if (answer.state === 'sent') {
+      note(`Supabase accepted it: the invitation to ${result.email} is on its way (${result.apps} app${result.apps === 1 ? '' : 's'}). Ask them to check spam too.`, 'ok');
+    } else if (answer.state === 'refused') {
+      const limited = answer.status === 429 || answer.error_code === 'over_email_send_rate_limit';
+      note(limited
+        ? `Not sent: Supabase's email limit was reached (${answer.message}). Nothing was changed. Wait an hour, then try once.`
+        : `Not sent: Supabase refused it (${answer.status}${answer.message ? ': ' + answer.message : ''}).`, 'err');
+    } else if (pollError) {
+      note(`Queued for ${result.email}, but the page could not read Supabase's answer (${humanise(pollError)}). Check the card in a minute: "resent" appears when it went through.`, 'err');
+    } else {
+      note(`Queued for ${result.email}, but Supabase has not answered yet. Check the card in a minute: "resent" appears when it went through.`, 'ok');
+    }
+  } catch (error) {
+    note(humanise(error.message), 'err');
+    button.disabled = false;
+  }
+}
+
+/* ── Deleting ────────────────────────────────────────────────────────── */
+
+async function removeAccount(userId, email) {
+  // The one action on this page that cannot be undone. Everything else is a
+  // row that can be put back in a tap, which is why everything else settles
+  // for a status message and this does not.
+  if (!confirm(`Permanently delete ${email}?\n\n`
+    + 'The account and every grant it holds go immediately, and anything the apps store '
+    + 'against this person goes with them. There is no undo and no copy kept.\n\n'
+    + 'To lock them out but keep their data, set every app to None instead.')) return;
+
+  note(`Deleting ${email}…`, 'ok');
+  try {
+    await rpc('delete_app_user', { target_user_id: userId });
+    await loadEverything();
+    render();
+    note(`${email} deleted.`, 'ok');
+  } catch (error) {
+    note(humanise(error.message), 'err');
+  }
+}
+
+/* ── Inviting ────────────────────────────────────────────────────────── */
+
+/* app id → role, for the form only. Nothing here has been written anywhere
+ * until the invitation is sent, and it is cleared afterwards so the next
+ * invitation cannot silently inherit the last one's access. */
+let inviteGrants = {};
+let inviteQcLang = 'en';   // which Quebec planner link the invitation email carries
+
+function renderInvite() {
+  const container = $('invite-apps');
+  container.innerHTML = '';
+  // APPS rather than appList(): an app that exists only as a leftover grant on
+  // someone's account is not something to start handing out to new people.
+  for (const app of APPS) {
+    if (PRIVATE_APPS.includes(app.id)) continue;   // never offered on an invitation
+    container.appendChild(appRow(app, inviteGrants[app.id] ?? null, (role) => {
+      if (role === null) delete inviteGrants[app.id];
+      else inviteGrants[app.id] = role;
+      renderInvite();
+    }));
+    // The Quebec planner has an English and a French address: say which one goes in the email.
+    if (app.id === 'retire-qc' && inviteGrants[app.id]) {
+      const pick = document.createElement('div');
+      pick.className = 'app-row';
+      const label = document.createElement('div');
+      label.className = 'app-name';
+      label.textContent = 'Link to send for the Quebec planner';
+      pick.appendChild(label);
+      pick.appendChild(segment(inviteQcLang, [['en', 'English link'], ['fr', 'French link']], (value) => {
+        inviteQcLang = value;
+        renderInvite();
+      }, false));
+      container.appendChild(pick);
+    }
+  }
+}
+
+function closeInvite() {
+  $('invite-form').classList.add('hidden');
+  $('invite-toggle').textContent = 'Invite';
+  $('invite-toggle').setAttribute('aria-expanded', 'false');
+}
+
+$('invite-toggle').addEventListener('click', () => {
+  if (!$('invite-form').classList.contains('hidden')) return closeInvite();
+  $('invite-form').classList.remove('hidden');
+  $('invite-toggle').textContent = 'Cancel';
+  $('invite-toggle').setAttribute('aria-expanded', 'true');
+  renderInvite();
+  $('invite-email').focus();
+});
+
+$('invite-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const email = $('invite-email').value.trim();
+  const grantList = Object.entries(inviteGrants).map(([app, role]) => (app === 'retire-qc' ? { app, role, lang: inviteQcLang } : { app, role }));
+
+  // Not refused — an account with no access is a legitimate thing to create,
+  // and it is also the likeliest slip on this form: fill in the address, send,
+  // forget the apps. Asking once costs nothing; an invitation cannot be
+  // recalled once it has gone out.
+  if (!grantList.length
+    && !confirm(`Invite ${email} with no access to any app?\n\n`
+      + 'They will be able to sign in and see nothing until you grant something below.')) return;
+
+  $('invite-send').disabled = true;
+  note(`Inviting ${email}…`, 'ok');
+  try {
+    const result = await rpc('invite_app_user', { target_email: email, grants: grantList });
+    $('invite-email').value = '';
+    inviteGrants = {};
+    inviteQcLang = 'en';
+    closeInvite();
+    // The account exists from this moment, so it belongs in the grid now —
+    // not once they get round to accepting.
+    await loadEverything();
+    render();
+    note(`Invitation sent to ${result.email}, with ${result.granted} `
+      + `app${result.granted === 1 ? '' : 's'}. They appear below now, and can sign in `
+      + 'once they have set a password.', 'ok');
+  } catch (error) {
+    note(humanise(error.message), 'err');
+  } finally {
+    $('invite-send').disabled = false;
+  }
+});
+
+/* ── Boot ────────────────────────────────────────────────────────────── */
+
+function show(view) {
+  $('boot').classList.add('hidden');
+  $('signin-view').classList.toggle('hidden', view !== 'signin');
+  $('admin-view').classList.toggle('hidden', view !== 'admin');
+}
+
+async function enter() {
+  // Shown for clarity only — the database refuses the writes regardless.
+  const isAdmin = await rpc('is_platform_admin');
+  if (isAdmin !== true) {
+    saveSession(null);
+    show('signin');
+    $('signin-error').textContent =
+      'That account cannot manage access rights. Ask an administrator, or grant '
+      + 'platform/app_admin from the Supabase SQL editor.';
+    $('signin-error').classList.remove('hidden');
+    return;
+  }
+  $('whoami').textContent = session.user?.email || '';
+  await loadEverything();
+  render();
+  show('admin');
+}
+
+$('signin-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const error = $('signin-error');
+  error.classList.add('hidden');
+  try {
+    await signIn($('email').value, $('password').value);
+    await enter();
+  } catch (e) {
+    error.textContent = e.message;
+    error.classList.remove('hidden');
+  }
+});
+
+$('signout').addEventListener('click', signOut);
+
+(async function boot() {
+  try {
+    session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+  } catch { session = null; }
+
+  if (session && session.expiresAt - REFRESH_MARGIN <= Math.floor(Date.now() / 1000)) {
+    if (!(await refreshSession())) session = null;
+  }
+  if (!session) return show('signin');
+
+  try {
+    await enter();
+  } catch (e) {
+    saveSession(null);
+    show('signin');
+    $('signin-error').textContent = e.message;
+    $('signin-error').classList.remove('hidden');
+  }
+})();
+</script>
+</body>
+</html>

@@ -19,3 +19,6 @@ access.imetrobert.com (repo Supabase-platform-): the page that controls who can 
 - Fixed: a non-JSON error page from Supabase no longer shows a parse error; a second tap while saving waits for the first save.
 - New workflow "Page tests" (.github/workflows/test.yml) runs tests/admin.test.mjs (25 checks, stubbed Supabase) on every change to docs/ or tests/ and weekly. No policy, grant or function changed.
 - 2026-12-02 (later): "Lock out (set every app to None)" link on each card of someone who holds any access (not your own; administrators included): asks first, removes all their app_access rows in one delete, ends their sessions. Account and data kept; reversible. Test added (26 checks).
+
+## 2026-12-02: change-file robot
+- Fixes from free Claude now arrive as change files pasted into changes/ (guide: docs/CHANGE-FILES.md in aiwithrobert-root). .github/workflows/apply-changes.yml calls the shared robot, which runs this repo's checks and restarts its build/deploy workflows. Robert never hand-edits code on the iPhone.

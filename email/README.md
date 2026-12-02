@@ -27,6 +27,7 @@ to the account when it sent the invitation:
 | `{{ .Data.apps }}` | the granted apps, each with `name`, `url` (may be absent) and `role` |
 | `{{ .Data.app_list }}` | the same thing already flattened to one line per app |
 | `{{ .Data.invited_by }}` | the email address of whoever sent it |
+| `{{ .Data.invite_note }}` | optional free-text note typed on the invite form (empty when none; `<` and `>` stripped, 500 characters max) |
 
 `.Data` is the account's `user_metadata`, which the account holder can edit. That is fine
 for an email that was already sent, and it is the reason nothing anywhere reads it to

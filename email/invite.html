@@ -7,6 +7,10 @@
     to {{ if .Data.apps }}the following{{ else }}an account{{ end }}:
   </p>
 
+  {{ if .Data.invite_note }}
+  <p style="margin:0 0 18px;padding:12px 14px;background:#f3f4f6;border-radius:9px;white-space:pre-line">{{ .Data.invite_note }}</p>
+  {{ end }}
+
   {{ if .Data.apps }}
   <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 22px">
     {{ range .Data.apps }}

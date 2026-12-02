@@ -197,7 +197,8 @@
          <code>delete_app_user</code>, which hold the secret key in the database where the
          browser cannot reach it. This page still carries only the publishable key.</p>
       <p>Deleting is permanent and is refused for administrators and for yourself. To lock
-         someone out while keeping their data, set every app to None — that is reversible.</p>
+         someone out while keeping their data, use <strong>Lock out</strong> on their card: every app
+         goes to None in one tap, and it is reversible.</p>
       <p><button class="link" id="signout">Sign out</button></p>
     </footer>
   </section>
@@ -645,6 +646,20 @@ function render() {
       actions.appendChild(resend);
       block.appendChild(actions);
     }
+    // Lock out: every grant gone in one tap, account and data kept. Reversible, so it is offered
+    // for anyone but yourself who holds anything, administrators included.
+    const holdsAny = grants.some((g) => g.user_id === user.id);
+    if (user.id !== session.user?.id && holdsAny) {
+      const actions = document.createElement('div');
+      actions.className = 'user-actions';
+      const lock = document.createElement('button');
+      lock.className = 'link';
+      lock.type = 'button';
+      lock.textContent = 'Lock out (set every app to None)';
+      lock.addEventListener('click', () => lockOut(user.id, user.email, platform?.role === 'app_admin'));
+      actions.appendChild(lock);
+      block.appendChild(actions);
+    }
     if (user.id !== session.user?.id && platform?.role !== 'app_admin') {
       const actions = document.createElement('div');
       actions.className = 'user-actions';
@@ -698,6 +713,33 @@ async function resendInvite(userId, email, button) {
   } catch (error) {
     note(humanise(error.message), 'err');
     button.disabled = false;
+  }
+}
+
+/* ── Locking out ─────────────────────────────────────────────────────── */
+
+async function lockOut(userId, email, isAdmin) {
+  // The safe alternative to deleting: the account and anything the apps store stay, and access
+  // can be given back app by app. One delete for all of this person's grant rows, then their
+  // sessions are ended (best effort, as for any revocation).
+  if (userId === session.user?.id) return;
+  const count = grants.filter((g) => g.user_id === userId).length;
+  if (!confirm(`Lock out ${email}?\n\n`
+    + `Every app is set to None (${count} grant${count === 1 ? '' : 's'} removed)`
+    + (isAdmin ? ', including admin of this page' : '')
+    + ' and they are signed out. Their account and data are kept: you can give access back at any time.')) return;
+  if (saving) return note('Still saving the last change; tap again in a moment.', 'ok');
+  saving = true;
+  note(`Locking out ${email}…`, 'ok');
+  try {
+    await rest(`/app_access?user_id=eq.${encodeURIComponent(userId)}`, { method: 'DELETE' });
+    await loadEverything();
+    render();
+    note(`${email} is locked out: no app access.` + (await endSessions(userId, null, false)), 'ok');
+  } catch (error) {
+    note(humanise(error.message), 'err');
+  } finally {
+    saving = false;
   }
 }
 

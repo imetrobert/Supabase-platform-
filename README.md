@@ -119,7 +119,7 @@ This is the one action here with no undo, and the grants are not the only thing 
 goes: anything the apps store against that person goes too, wherever a table cascades
 off `auth.users`. `migration/delete_user.sql` opens with the query that lists exactly
 what would be lost, and it is worth running before the first deletion rather than after.
-**To lock someone out while keeping their data, set every app to None** — that is
+**To lock someone out while keeping their data, tap "Lock out" on their card (every app set to None)** — that is
 reversible and takes a tap.
 
 Equivalent by hand, if the page is ever unavailable:

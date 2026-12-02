@@ -1,4 +1,4 @@
-[docs/index.html lines 1-549; generated piece, edit docs/index.html itself]
+[docs/index.html lines 1-551; generated piece, edit docs/index.html itself]
 <!doctype html>
 <html lang="en">
 <head>
@@ -51,10 +51,10 @@
     border-radius: 12px; padding: 14px; margin-top: 12px;
   }
   label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
-  input {
+  input, textarea {
     width: 100%; padding: 11px 12px; font-size: 16px;
     border: 1px solid var(--line); border-radius: 9px;
-    background: var(--bg); color: var(--ink);
+    background: var(--bg); color: var(--ink); font-family: inherit;
   }
   button {
     font: inherit; cursor: pointer; border-radius: 9px;
@@ -182,6 +182,8 @@
         <label for="invite-email">Their email</label>
         <input id="invite-email" type="email" autocomplete="off" required>
         <div class="apps" id="invite-apps"></div>
+        <label for="invite-note" style="margin-top:14px">Note for this invitation <span class="muted">(optional)</span></label>
+        <textarea id="invite-note" rows="3" maxlength="500" placeholder="Why they are being invited, what to try first… shown in their email"></textarea>
         <p class="muted" style="margin:12px 0 0">
           They get an email inviting them to choose a password, and can then sign in
           to exactly these apps and nothing else. Admin of this page is granted below,

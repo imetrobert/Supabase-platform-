@@ -1,4 +1,4 @@
-[docs/index.html lines 550-917; generated piece, edit docs/index.html itself]
+[docs/index.html lines 552-924; generated piece, edit docs/index.html itself]
 
     const head = document.createElement('summary');
     head.className = 'user-head';
@@ -285,8 +285,13 @@ $('invite-form').addEventListener('submit', async (event) => {
   $('invite-send').disabled = true;
   note(`Inviting ${email}…`, 'ok');
   try {
-    const result = await rpc('invite_app_user', { target_email: email, grants: grantList });
+    // The note is sent only when filled in, so invitations without one work exactly as before.
+    const noteText = $('invite-note').value.replace(/[<>]/g, '').trim().slice(0, 500);
+    const args = { target_email: email, grants: grantList };
+    if (noteText) args.invite_note = noteText;
+    const result = await rpc('invite_app_user', args);
     $('invite-email').value = '';
+    $('invite-note').value = '';
     inviteGrants = {};
     inviteQcLang = 'en';
     closeInvite();

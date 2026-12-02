@@ -13,3 +13,8 @@ access.imetrobert.com (repo Supabase-platform-): the page that controls who can 
 - Resend invitation (public.resend_app_invite) queues the send with pg_net because the authenticated role has an 8 s timeout; resend_invite_status reports Supabase's answer. Supabase's own auth email limit (429 over_email_send_rate_limit) can refuse resends: retry one person at a time, an hour apart; custom SMTP (Brevo) would lift it.
 - After any policy, view, grant or function change run migration/audit.sql: all five checks must return no rows. Nine definer functions are public on purpose (join_waitlist, submit_inquiry, track_hit, public_caps, public_testimonials, site_capacity, invoice_by_token, increment_invoice_view, increment_invoice_pdf_download).
 - The invite email template lives in the Supabase dashboard; email/invite.html is a reviewable copy. Revoking = set every app to None; deleting an account is not undoable.
+
+## 2026-12-02: page bug fixes and automatic tests
+- Fixed: a tab left open past the one-hour token (common on a phone) failed every change with "JWT expired"; every database call now renews the session first, and if renewal fails nothing is written and the page asks to sign in again (ensureFresh, rest).
+- Fixed: a non-JSON error page from Supabase no longer shows a parse error; a second tap while saving waits for the first save.
+- New workflow "Page tests" (.github/workflows/test.yml) runs tests/admin.test.mjs (25 checks, stubbed Supabase) on every change to docs/ or tests/ and weekly. No policy, grant or function changed.

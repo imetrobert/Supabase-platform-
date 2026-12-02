@@ -515,6 +515,41 @@ const login = async (page, password = 'right') => {
   await page.close();
 }
 
+/* Session renewal — a tab left open past the token's hour renews before writing. */
+{
+  const { page } = await newPage();
+  await login(page);
+  await page.waitForSelector('#admin-view:not(.hidden)', { timeout: 5000 });
+  await page.route('**/auth/v1/token?grant_type=refresh_token', (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ access_token: 'tok2', refresh_token: 'ref2', expires_in: 3600, user: { id: 'u-robert', email: 'robert@imetrobert.com' } }),
+  }));
+  const auths = [];
+  page.on('request', (r) => { if (r.url().includes('/rest/v1/app_access') && r.method() === 'POST') auths.push(r.headers().authorization); });
+  await page.evaluate(() => { session.expiresAt = 0; });
+  const card = await openCard(page.locator('.user').filter({ hasText: 'oboulian@gmail.com' }).first());
+  await card.locator('.app-row', { hasText: 'Job Search' }).locator('button', { hasText: 'Member' }).click();
+  await page.waitForFunction(() => document.getElementById('status')?.textContent?.startsWith('Saved'), { timeout: 5000 });
+  if (auths[0] !== 'Bearer tok2') problems.push(`an expired session wrote with the old token: ${auths[0]}`);
+  console.log('  ✓ an expired session is renewed before a change is written');
+  await page.close();
+}
+{
+  const { page, writes } = await newPage();
+  await login(page);
+  await page.waitForSelector('#admin-view:not(.hidden)', { timeout: 5000 });
+  await page.route('**/auth/v1/token?grant_type=refresh_token', (route) => route.fulfill({
+    status: 400, contentType: 'application/json', body: JSON.stringify({ error_description: 'Invalid Refresh Token' }) }));
+  await page.evaluate(() => { session.expiresAt = 0; });
+  const card = await openCard(page.locator('.user').filter({ hasText: 'oboulian@gmail.com' }).first());
+  await card.locator('.app-row', { hasText: 'Job Search' }).locator('button', { hasText: 'Member' }).click();
+  await page.waitForSelector('#signin-view:not(.hidden)', { timeout: 5000 });
+  if (writes.length) problems.push('a change was sent after the session could not be renewed');
+  if (!(await page.locator('#signin-error', { hasText: 'Sign in again' }).count())) problems.push('no "sign in again" message after the session ended');
+  console.log('  ✓ if renewal fails, nothing is written and the page asks to sign in again');
+  await page.close();
+}
+
 /* ── The page the invitation email lands on ──────────────────────────── */
 
 async function newInvitePage({ granted = [], updateFails = null } = {}) {

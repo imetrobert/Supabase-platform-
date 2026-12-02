@@ -1,0 +1,25 @@
+name: Page tests
+# Runs the 25 browser checks of the Access Rights page (tests/admin.test.mjs, stubbed Supabase:
+# nothing touches the real database) on every change to the page or the tests, and weekly.
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'tests/**', 'package.json', '.github/workflows/test.yml']
+  pull_request:
+    paths: ['docs/**', 'tests/**', 'package.json', '.github/workflows/test.yml']
+  schedule:
+    - cron: '37 9 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm test

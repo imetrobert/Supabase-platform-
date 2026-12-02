@@ -110,7 +110,11 @@
 --    and email/README.md has the version that cannot.
 
 
-create or replace function public.invite_app_user(target_email text, grants jsonb)
+-- The old two-argument version must go, or both would exist and the page's
+-- call would be ambiguous.
+drop function if exists public.invite_app_user(text, jsonb);
+
+create or replace function public.invite_app_user(target_email text, grants jsonb, invite_note text default null)
 returns jsonb
 language plpgsql
 volatile
@@ -160,6 +164,7 @@ declare
   applied      int := 0;
   err_code     text := '';
   err_msg      text := '';
+  note_clean   text;
 begin
   -- The guard. First, and raising — see the note above.
   if not public.is_platform_admin() then
@@ -175,6 +180,10 @@ begin
   -- Everything below this line is validated BEFORE the invitation goes out.
   -- An invitation cannot be recalled, so a bad grant list must fail while it is
   -- still only a failed request and not a stranger holding a live link.
+
+  -- Optional free text for this one invitation, shown in the email. Angle
+  -- brackets are stripped and the length capped so it cannot carry markup.
+  note_clean := left(trim(regexp_replace(coalesce(invite_note, ''), '[<>]', '', 'g')), 500);
 
   if grants is not null and jsonb_typeof(grants) <> 'array' then
     raise exception 'grants must be a json array of {app, role}';
@@ -278,7 +287,8 @@ begin
       'data', jsonb_build_object(
         'apps',       app_json,
         'app_list',   coalesce(app_lines, ''),
-        'invited_by', coalesce((select email from auth.users where id = auth.uid()), '')
+        'invited_by', coalesce((select email from auth.users where id = auth.uid()), ''),
+        'invite_note', note_clean
       )
     )::text
   )::extensions.http_request);
@@ -359,8 +369,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.invite_app_user(text, jsonb) from public, anon;
-grant  execute on function public.invite_app_user(text, jsonb) to authenticated;
+revoke execute on function public.invite_app_user(text, jsonb, text) from public, anon;
+grant  execute on function public.invite_app_user(text, jsonb, text) to authenticated;
 
 
 -- Checking it works ----------------------------------------------------------

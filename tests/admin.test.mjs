@@ -367,6 +367,33 @@ const login = async (page, password = 'right') => {
   await page.close();
 }
 
+/* 9b — an optional note travels with the invitation, is cleaned, and is left out when empty. */
+{
+  const { page, writes } = await newPage();
+  await login(page);
+  await page.waitForSelector('#admin-view:not(.hidden)', { timeout: 5000 });
+  await page.click('#invite-toggle');
+  await page.fill('#invite-email', 'note@example.com');
+  await page.fill('#invite-note', 'Hi <b>Sam</b>, try the planner first.');
+  await page.locator('#invite-apps .app-row', { hasText: 'Job Search' }).locator('button', { hasText: 'Member' }).click();
+  await page.click('#invite-send');
+  await page.waitForFunction(() => document.getElementById('status')?.textContent?.startsWith('Invitation sent'), { timeout: 5000 });
+  const withNote = writes.find((w) => w.method === 'INVITE');
+  if (!withNote || withNote.body.invite_note !== 'Hi bSam/b, try the planner first.') {
+    problems.push(`the invite note was not sent cleaned: ${JSON.stringify(withNote && withNote.body.invite_note)}`);
+  }
+  await page.click('#invite-toggle');
+  if (await page.inputValue('#invite-note')) problems.push('the note stayed in the form after sending');
+  await page.fill('#invite-email', 'plain@example.com');
+  await page.locator('#invite-apps .app-row', { hasText: 'Job Search' }).locator('button', { hasText: 'Member' }).click();
+  await page.click('#invite-send');
+  await page.waitForTimeout(500);
+  const plain = writes.filter((w) => w.method === 'INVITE')[1];
+  if (!plain || 'invite_note' in plain.body) problems.push('an invitation with no note still carried an invite_note');
+  console.log('  ✓ an invite note is sent cleaned, and omitted when empty');
+  await page.close();
+}
+
 /* 10 — the form resets, so the next invitation cannot inherit this one's apps. */
 {
   const { page, writes } = await newPage();

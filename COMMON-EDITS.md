@@ -37,6 +37,7 @@ delete the account). `migration/list_app_users.sql` lists who holds what.
 ## 4. Invite someone
 On the page: **Invite**, enter email, choose apps. If it fails, the one-time setup in the header
 of `migration/invite_user.sql` (vault secret, URL fields, password rules) is missing.
+Optional **Note for this invitation** box: free text (500 characters) shown in a grey box above the apps in the email. Sent as `invite_note` (3rd argument of `invite_app_user`, default null); stored in the account's metadata, so a resend keeps it. Needs the updated function AND the updated email template (`email/invite.html`, `{{ if .Data.invite_note }}` block) in Supabase; until then the box is harmless. Notes are sent only when filled in.
 Custom SMTP should be set before inviting real clients (built-in sender is rate limited).
 
 ## 5. Gate a new table in any app

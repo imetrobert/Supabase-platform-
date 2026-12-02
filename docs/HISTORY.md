@@ -22,3 +22,6 @@ access.imetrobert.com (repo Supabase-platform-): the page that controls who can 
 
 ## 2026-12-02: change-file robot
 - Fixes from free Claude now arrive as change files pasted into changes/ (guide: docs/CHANGE-FILES.md in aiwithrobert-root). .github/workflows/apply-changes.yml calls the shared robot, which runs this repo's checks and restarts its build/deploy workflows. Robert never hand-edits code on the iPhone.
+
+## 2026-12-02: optional note on an invitation
+- Invite form has "Note for this invitation (optional)": free text up to 500 characters, shown in the invitation email. Page sends `invite_note` only when filled in. `invite_app_user` gained a third argument `invite_note text default null` (old two-argument version dropped first; same rights: authenticated only), strips < and >, stores it as `invite_note` in the invite metadata; resend keeps it. email/invite.html has a note block (live template must be updated in Supabase). Test added (27 checks).

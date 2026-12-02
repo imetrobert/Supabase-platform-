@@ -1,4 +1,4 @@
-[docs/index.html lines 1-561; generated piece, edit docs/index.html itself]
+[docs/index.html lines 1-549; generated piece, edit docs/index.html itself]
 <!doctype html>
 <html lang="en">
 <head>
@@ -198,7 +198,8 @@
          <code>delete_app_user</code>, which hold the secret key in the database where the
          browser cannot reach it. This page still carries only the publishable key.</p>
       <p>Deleting is permanent and is refused for administrators and for yourself. To lock
-         someone out while keeping their data, set every app to None — that is reversible.</p>
+         someone out while keeping their data, use <strong>Lock out</strong> on their card: every app
+         goes to None in one tap, and it is reversible.</p>
       <p><button class="link" id="signout">Sign out</button></p>
     </footer>
   </section>
@@ -547,16 +548,3 @@ function render() {
       if (block.open) expanded.add(user.id);
       else expanded.delete(user.id);
     });
-
-    const head = document.createElement('summary');
-    head.className = 'user-head';
-    const left = document.createElement('div');
-    left.innerHTML = `<span class="email"></span>`;
-    left.querySelector('.email').textContent = user.email;
-    if (platform?.role === 'app_admin') {
-      const badge = document.createElement('span');
-      badge.className = 'badge';
-      badge.textContent = 'admin';
-      badge.style.marginLeft = '7px';
-      left.appendChild(badge);
-    }

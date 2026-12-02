@@ -5,10 +5,10 @@ then open ONLY that piece's link. Each piece is about 25 KB. To change code, quo
 text from the piece and give the new text; Robert edits the real file in GitHub, never docs/chunks/.
 Rebuilt automatically on every push (workflow "Chunks for free Claude").
 
-## docs/index.html (37 KB, 875 lines)
+## docs/index.html (39 KB, 917 lines)
 
-- part 1: lines 1-561 https://raw.githubusercontent.com/imetrobert/Supabase-platform-/main/docs/chunks/docs__index.html.part1.txt
+- part 1: lines 1-549 https://raw.githubusercontent.com/imetrobert/Supabase-platform-/main/docs/chunks/docs__index.html.part1.txt
   signin-view, admin-view, invite-card, authUrl, restUrl, headers, call, ensureFresh, rest, rpc, saveSession, toSession, signIn, refreshSession, signOut, loadEverything, grantFor, setRole, appList, segment, appRow, change, endSessions, humanise, note, render, isAdminUser
-- part 2: lines 562-875 https://raw.githubusercontent.com/imetrobert/Supabase-platform-/main/docs/chunks/docs__index.html.part2.txt
-  resendInvite, removeAccount, renderInvite, closeInvite, show, enter
+- part 2: lines 550-917 https://raw.githubusercontent.com/imetrobert/Supabase-platform-/main/docs/chunks/docs__index.html.part2.txt
+  resendInvite, lockOut, removeAccount, renderInvite, closeInvite, show, enter
 

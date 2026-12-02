@@ -1,4 +1,4 @@
-[docs/index.html lines 1-555; generated piece, edit docs/index.html itself]
+[docs/index.html lines 1-561; generated piece, edit docs/index.html itself]
 <!doctype html>
 <html lang="en">
 <head>
@@ -275,15 +275,34 @@ function headers(extra = {}) {
 async function call(url, options = {}) {
   const response = await fetch(url, options);
   const text = await response.text();
-  const body = text ? JSON.parse(text) : null;
+  // A proxy or outage can answer with an HTML page; show the status instead of a JSON parse error.
+  let body = null;
+  try { body = text ? JSON.parse(text) : null; } catch { body = null; }
+  if (response.ok && text && body === null) throw new Error(`Unexpected answer from Supabase (${response.status})`);
   if (!response.ok) {
     throw new Error(body?.message || body?.msg || body?.error_description || `Request failed (${response.status})`);
   }
   return body;
 }
 
-const rpc = (fn, args = {}) =>
-  call(restUrl(`/rpc/${fn}`), { method: 'POST', headers: headers(), body: JSON.stringify(args) });
+/* The access token lasts about an hour, and a phone keeps this tab alive for days without
+ * reloading it. Every database call renews the token first when it is about to run out,
+ * instead of failing with "JWT expired". If renewing fails, the page asks to sign in again. */
+async function ensureFresh() {
+  if (!session || session.expiresAt - REFRESH_MARGIN > Math.floor(Date.now() / 1000)) return;
+  if (await refreshSession()) return;
+  show('signin');
+  $('signin-error').textContent = 'Your session ended. Sign in again; nothing was changed.';
+  $('signin-error').classList.remove('hidden');
+  throw new Error('Your session ended. Sign in again; nothing was changed.');
+}
+
+const rest = async (path, options = {}, extra = {}) => {
+  await ensureFresh();
+  return call(restUrl(path), { ...options, headers: headers(extra) });
+};
+
+const rpc = (fn, args = {}) => rest(`/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) });
 
 /* ── Session ─────────────────────────────────────────────────────────── */
 
@@ -343,7 +362,7 @@ async function loadEverything() {
   // rows. Nothing here depends on this page being honest.
   [users, grants] = await Promise.all([
     rpc('list_app_users'),
-    call(restUrl('/app_access?select=user_id,app,role,granted_at,granted_by'), { headers: headers() }),
+    rest('/app_access?select=user_id,app,role,granted_at,granted_by'),
   ]);
 }
 
@@ -351,21 +370,17 @@ const grantFor = (userId, app) => grants.find((g) => g.user_id === userId && g.a
 
 async function setRole(userId, app, role) {
   if (role === null) {
-    await call(restUrl(`/app_access?user_id=eq.${userId}&app=eq.${encodeURIComponent(app)}`), {
-      method: 'DELETE',
-      headers: headers(),
-    });
+    await rest(`/app_access?user_id=eq.${encodeURIComponent(userId)}&app=eq.${encodeURIComponent(app)}`, { method: 'DELETE' });
   } else {
-    await call(restUrl('/app_access'), {
+    await rest('/app_access', {
       method: 'POST',
-      headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
       body: JSON.stringify({
         user_id: userId,
         app,
         role,
         granted_by: session.user?.id ?? null,
       }),
-    });
+    }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
   }
   await loadEverything();
   render();
@@ -451,14 +466,21 @@ async function change(userId, app, role, label) {
       + `access for every app, including granting themselves access to your data.`)) return;
   }
 
+  // One change at a time: a quick second tap during a save could otherwise land first and leave
+  // the row on whichever answer the network happened to deliver last.
+  if (saving) return note('Still saving the last change; tap again in a moment.', 'ok');
+  saving = true;
   note('Saving…', 'ok');
   try {
     await setRole(userId, app, role);
     note(`Saved — ${label}.` + (await endSessions(userId, role, isSelf)), 'ok');
   } catch (error) {
     note(humanise(error.message), 'err');
+  } finally {
+    saving = false;
   }
 }
+let saving = false;
 
 /* Taking something away also ends that person's sessions, so the access token
  * they are holding cannot be renewed. The revocation itself was already
@@ -538,19 +560,3 @@ function render() {
       badge.style.marginLeft = '7px';
       left.appendChild(badge);
     }
-
-    // Both facts on the one line, because collapsed this is all there is —
-    // and "3 apps, never signed in" is a different situation from "3 apps,
-    // here yesterday" in a way that is worth seeing without opening anything.
-    const meta = document.createElement('div');
-    meta.className = 'muted summary-meta';
-    meta.textContent = [
-      held.length ? `${held.length} app${held.length > 1 ? 's' : ''}` : 'no access',
-      user.last_sign_in_at ? `last sign-in ${user.last_sign_in_at.slice(0, 10)}`
-        : (user.invited_at && !user.confirmed_at)
-          // Auth stamps a new invited_at on every resend but never touches created_at, so a gap means "resent".
-          ? ((user.created_at && Date.parse(user.invited_at) - Date.parse(user.created_at) > 5 * 60 * 1000)
-              ? `invited ${user.created_at.slice(0, 10)}, resent ${user.invited_at.slice(0, 10)}, not accepted yet`
-              : `invited ${user.invited_at.slice(0, 10)}, not accepted yet`)
-        : user.confirmed_at ? 'accepted, not signed in yet' : 'never signed in',
-    ].join(' · ');

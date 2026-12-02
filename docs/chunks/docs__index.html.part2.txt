@@ -1,4 +1,20 @@
-[docs/index.html lines 556-853; generated piece, edit docs/index.html itself]
+[docs/index.html lines 562-875; generated piece, edit docs/index.html itself]
+
+    // Both facts on the one line, because collapsed this is all there is —
+    // and "3 apps, never signed in" is a different situation from "3 apps,
+    // here yesterday" in a way that is worth seeing without opening anything.
+    const meta = document.createElement('div');
+    meta.className = 'muted summary-meta';
+    meta.textContent = [
+      held.length ? `${held.length} app${held.length > 1 ? 's' : ''}` : 'no access',
+      user.last_sign_in_at ? `last sign-in ${user.last_sign_in_at.slice(0, 10)}`
+        : (user.invited_at && !user.confirmed_at)
+          // Auth stamps a new invited_at on every resend but never touches created_at, so a gap means "resent".
+          ? ((user.created_at && Date.parse(user.invited_at) - Date.parse(user.created_at) > 5 * 60 * 1000)
+              ? `invited ${user.created_at.slice(0, 10)}, resent ${user.invited_at.slice(0, 10)}, not accepted yet`
+              : `invited ${user.invited_at.slice(0, 10)}, not accepted yet`)
+        : user.confirmed_at ? 'accepted, not signed in yet' : 'never signed in',
+    ].join(' · ');
 
     head.append(left, meta);
 

@@ -79,3 +79,10 @@ The grid shows "invited YYYY-MM-DD, not accepted yet" for such people, and their
 
 ## Resend or invite says "Supabase's email limit was reached" (429 over_email_send_rate_limit)
 Not a bug: Supabase caps auth emails per hour (very low on its built-in sender, so one successful email can block the next for about an hour). Nothing was sent and nothing changed; wait about an hour and try ONE person, then wait again. Every tap is recorded: in the Supabase AI assistant run (read-only) `select id, created, status_code, left(content::text,200) from net._http_response order by created desc limit 5;` (200 = sent, 429 = limit). A person's card shows "resent <date>" only after Supabase really processed it. Permanent fix (Robert does it, it needs his Brevo SMTP key): Supabase dashboard > Authentication > Emails > SMTP Settings, turn on custom SMTP with Brevo. After a page change, reload the page (iPhone Safari caches the old version).
+
+## Move or add an administrator (keep the admin login separate from the everyday login)
+Admin = the "Access Rights" row on a person's card (app `platform`, role Admin). No code or SQL.
+1. Invite or pick the account that will only administer. Set its Access Rights row to Admin and every app to None. Do NOT use "Lock out" on it (that also removes admin).
+2. Sign in as that account in a private browser tab (the page refuses to remove your OWN admin rights, so you must be signed in as the other admin).
+3. On the everyday account's card set Access Rights to None; keep its apps.
+4. Check: the everyday login reaches its apps but is refused on the access page; the admin login reaches only the access page. Give the admin login its own unique password and two-step verification on its mailbox.

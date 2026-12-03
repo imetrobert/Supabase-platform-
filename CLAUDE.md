@@ -39,6 +39,7 @@ only the section you need. Recipes for the usual edits: `COMMON-EDITS.md`.
 - Changing the invite function's arguments: drop the old signature first (two versions make the page's call ambiguous), re-grant execute to `authenticated` only, run `migration/audit.sql`. The Supabase AI assistant cannot read GitHub, so the prompt must contain the full function text (strip comment lines). The email template lives only in the Supabase dashboard (Authentication > Emails > Invite user): copy `email/invite.html` into it from a laptop.
 - Add, rename or move an app: FOUR catalog copies must match (index.html, invite.html, invite_user.sql, resend_invite.sql). See COMMON-EDITS.md.
 - Grant or revoke by hand: SQL in COMMON-EDITS.md, or the page itself.
+- Administrator login is separate from the everyday login (recipe "Move or add an administrator" in COMMON-EDITS.md); never "Lock out" an admin you want to keep.
 - Never edit `docs/index.html` wholesale; change the one block.
 
 If something breaks (red check, failed run, no access): `docs/if-something-breaks.md` (open it first).

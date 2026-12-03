@@ -29,3 +29,6 @@ access.imetrobert.com (repo Supabase-platform-): the page that controls who can 
 ## 2026-12-02: separate administrator login
 - The admin role is one row in app_access (app `platform`, role `app_admin`) for one account, so a dedicated admin login needs no code or database change. Done by hand on the page: a second account was made an administrator, its app rows were set to None, and the everyday account's admin rights were removed from the second account's session. Why: one password for every app and for the access page meant a leak of either opened both. Now one login only administers (access page), the other only uses apps.
 - Rules the page enforces: you cannot remove your own admin rights (so the demotion must be done while signed in as the other admin; a private browser tab gives a clean session). "Lock out" also removes admin rights from an administrator, so do not use it on the admin account.
+
+## 2026-12-03: "no access" screen
+- 2026-12-03: ETF, Jobs, Invoicing and Claims now show a "no access" screen for signed-in accounts without a grant (they used to show an empty app; data was already hidden by has_app_access). All apps now check the grant on the front door as well as in the database.

@@ -1,4 +1,4 @@
-[docs/index.html lines 552-924; generated piece, edit docs/index.html itself]
+[docs/index.html lines 552-924; generated piece: copy FIND text from here; the change file names docs/index.html]
 
     const head = document.createElement('summary');
     head.className = 'user-head';

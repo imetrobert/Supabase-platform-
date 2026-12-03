@@ -1,4 +1,4 @@
-[docs/index.html lines 1-551; generated piece, edit docs/index.html itself]
+[docs/index.html lines 1-551; generated piece: copy FIND text from here; the change file names docs/index.html]
 <!doctype html>
 <html lang="en">
 <head>

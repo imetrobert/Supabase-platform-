@@ -16,6 +16,6 @@ jobs:
   apply:
     uses: imetrobert/aiwithrobert-root/.github/workflows/apply-changes-reusable.yml@main
     with:
-      setup: ""
-      check: ""
+      setup: "npm install --silent --no-audit --no-fund && npx playwright install --with-deps chromium"
+      check: "npm test"
       dispatch: "test.yml chunks.yml"

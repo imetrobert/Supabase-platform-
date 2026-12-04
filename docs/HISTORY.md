@@ -33,3 +33,4 @@ access.imetrobert.com (repo Supabase-platform-): the page that controls who can 
 ## 2026-12-03: "no access" screen
 - 2026-12-03: ETF, Jobs, Invoicing and Claims now show a "no access" screen for signed-in accounts without a grant (they used to show an empty app; data was already hidden by has_app_access). All apps now check the grant on the front door as well as in the database.
 - 2026-12-03: new .github/workflows/red-log.yml: when any workflow here fails, the shared robot in aiwithrobert-root writes its error lines to docs/LAST-RED-RUN.md (free Claude reads that instead of Robert copying logs). Change files may use REPLACE ALL IN (same text in many files).
+- 2026-12-04: change-file robot now runs npm test (tests/admin.test.mjs, Playwright) before keeping a change.

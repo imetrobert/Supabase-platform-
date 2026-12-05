@@ -35,3 +35,5 @@ access.imetrobert.com (repo Supabase-platform-): the page that controls who can 
 - 2026-12-03: new .github/workflows/red-log.yml: when any workflow here fails, the shared robot in aiwithrobert-root writes its error lines to docs/LAST-RED-RUN.md (free Claude reads that instead of Robert copying logs). Change files may use REPLACE ALL IN (same text in many files).
 - 2026-12-04: change-file robot now runs npm test (tests/admin.test.mjs, Playwright) before keeping a change.
 - 2026-12-04: change-file robot test run after its check was made stricter (no site change).
+- 2026-12-05: CLAUDE.md invite-template step says how to copy it on the iPhone (it said "from a laptop").
+- 2026-12-05: "Clean merged branches" now also runs by itself every Sunday (same file in every repo) and never deletes restore/* branches; before, it only ran when tapped, so about 30 merged branches had piled up across the repos.
